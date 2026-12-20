@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Journal">
+<meta name="theme-color" content="#0f0f12">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<title>Journal</title>
+<style>
+  :root {
+    --bg: #0f0f12;
+    --card: #1c1c22;
+    --text: #f2f2f5;
+    --muted: #8e8e99;
+    --green: #30d158;
+    --red: #ff453a;
+    --accent: #0a84ff;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif; }
+  body { padding: env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 100px); min-height: 100vh; }
+
+  header { display: flex; justify-content: space-between; align-items: flex-end; padding: 28px 4px 8px; }
+  h1 { font-size: 40px; font-weight: 800; margin: 0; letter-spacing: -1px; }
+  .date { color: var(--muted); font-size: 14px; text-transform: capitalize; padding-bottom: 8px; }
+
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted);
+    margin: 28px 4px 10px; font-weight: 600; }
+
+  .empty { color: var(--muted); font-size: 14px; padding: 6px 4px; }
+
+  /* Bulle + zone de swipe */
+  .swipe { position: relative; margin-bottom: 10px; border-radius: 22px; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+  .swipe .bg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 24px; font-size: 26px; font-weight: 700; }
+  .bg .l { color: #fff; opacity: 0; }
+  .bg .r { color: #fff; opacity: 0; }
+  .card { position: relative; background: var(--card); border-radius: 22px; padding: 20px 22px;
+    display: flex; align-items: center; justify-content: space-between; min-height: 72px;
+    transition: transform .25s ease, background .25s ease; will-change: transform; }
+  .card.dragging { transition: none; }
+  .name { font-size: 18px; font-weight: 600; }
+  .status { font-size: 15px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+
+  .card.done { background: rgba(48,209,88,.18); }
+  .card.done .status { color: var(--green); }
+  .card.missed { background: rgba(255,69,58,.15); }
+  .card.missed .status { color: var(--red); }
+  .card.complete { background: rgba(48,209,88,.18); }
+  .card.complete .status { color: var(--green); }
+
+  /* Barre de progression des objectifs hebdo */
+  .dots { display: flex; gap: 6px; margin-top: 8px; }
+  .dot { width: 22px; height: 6px; border-radius: 3px; background: #33333c; }
+  .dot.on { background: var(--green); }
+
+  /* Bouton + */
+  .fab { position: fixed; right: 20px; bottom: calc(env(safe-area-inset-bottom) + 24px);
+    width: 62px; height: 62px; border-radius: 50%; border: none; background: var(--accent); color: #fff;
+    font-size: 34px; line-height: 1; box-shadow: 0 8px 24px rgba(10,132,255,.4); }
+
+  /* Fenêtre d'ajout/édition */
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; align-items: flex-end; z-index: 10; }
+  .overlay.open { display: flex; }
+  .sheet { background: #17171c; width: 100%; border-radius: 26px 26px 0 0; padding: 24px 20px calc(env(safe-area-inset-bottom) + 24px); }
+  .sheet h3 { margin: 0 0 18px; font-size: 22px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 14px 0 6px; }
+  input[type=text], input[type=number] { width: 100%; padding: 14px; border-radius: 14px; border: none;
+    background: var(--card); color: var(--text); font-size: 17px; }
+  .seg { display: flex; background: var(--card); border-radius: 14px; padding: 4px; }
+  .seg button { flex: 1; padding: 12px; border: none; background: transparent; color: var(--muted);
+    font-size: 15px; font-weight: 600; border-radius: 11px; }
+  .seg button.active { background: var(--accent); color: #fff; }
+  .actions { display: flex; gap: 10px; margin-top: 22px; }
+  .actions button { flex: 1; padding: 15px; border: none; border-radius: 14px; font-size: 16px; font-weight: 600; }
+  .btn-save { background: var(--accent); color: #fff; }
+  .btn-cancel { background: var(--card); color: var(--text); }
+  .btn-delete { background: rgba(255,69,58,.18); color: var(--red); }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Journal</h1>
+  <div class="date" id="today"></div>
+</header>
+
+<h2>Aujourd'hui</h2>
+<div id="daily"></div>
+
+<h2>Cette semaine</h2>
+<div id="weekly"></div>
+
+<button class="fab" id="addBtn" aria-label="Ajouter">+</button>
+
+<div class="overlay" id="overlay">
+  <div class="sheet">
+    <h3 id="sheetTitle">Nouvelle habitude</h3>
+
+    <label>Nom</label>
+    <input type="text" id="nameInput" placeholder="Ex : Méditation" maxlength="40">
+
+    <div id="typeBlock">
+      <label>Type</label>
+      <div class="seg">
+        <button type="button" id="typeDaily" class="active">Quotidienne</button>
+        <button type="button" id="typeWeekly">Objectif hebdo</button>
+      </div>
+    </div>
+
+    <div id="targetBlock" class="hidden">
+      <label>Nombre de fois par semaine</label>
+      <input type="number" id="targetInput" value="3" min="1" max="7" inputmode="numeric">
+    </div>
+
+    <div class="actions">
+      <button class="btn-cancel" id="cancelBtn">Annuler</button>
+      <button class="btn-delete hidden" id="deleteBtn">Supprimer</button>
+      <button class="btn-save" id="saveBtn">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------- Utilitaires de dates ---------- */
+const pad = n => String(n).padStart(2, '0');
+const dayKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+function weekKey(d = new Date()) {           // clé = date du lundi de la semaine
+  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const diff = (x.getDay() + 6) % 7;         // lundi = 0
+  x.setDate(x.getDate() - diff);
+  return dayKey(x);
+}
+
+/* ---------- Données ---------- */
+const STORAGE = 'journal.habits.v1';
+let habits = JSON.parse(localStorage.getItem(STORAGE) || '[]');
+const save = () => localStorage.setItem(STORAGE, JSON.stringify(habits));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+/* Remise à zéro automatique selon le jour / la semaine */
+function refreshPeriods() {
+  const dk = dayKey(), wk = weekKey();
+  habits.forEach(h => {
+    if (h.type === 'daily' && h.day !== dk) { h.day = dk; h.state = null; }
+    if (h.type === 'weekly' && h.week !== wk) { h.week = wk; h.count = 0; }
+  });
+  save();
+}
+
+/* ---------- Affichage ---------- */
+const dailyEl = document.getElementById('daily');
+const weeklyEl = document.getElementById('weekly');
+
+document.getElementById('today').textContent =
+  new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+
+function render() {
+  refreshPeriods();
+  dailyEl.innerHTML = '';
+  weeklyEl.innerHTML = '';
+
+  const dailies = habits.filter(h => h.type === 'daily');
+  const weeklies = habits.filter(h => h.type === 'weekly');
+
+  if (!dailies.length) dailyEl.innerHTML = '<div class="empty">Aucune habitude. Appuie sur + pour en ajouter.</div>';
+  if (!weeklies.length) weeklyEl.innerHTML = '<div class="empty">Aucun objectif hebdomadaire.</div>';
+
+  dailies.forEach(h => dailyEl.appendChild(buildCard(h)));
+  weeklies.forEach(h => weeklyEl.appendChild(buildCard(h)));
+}
+
+function buildCard(h) {
+  const wrap = document.createElement('div');
+  wrap.className = 'swipe';
+  wrap.innerHTML = `
+    <div class="bg"><span class="l">✕</span><span class="r">✓</span></div>
+    <div class="card"></div>`;
+  const card = wrap.querySelector('.card');
+
+  if (h.type === 'daily') {
+    if (h.state === 'done') card.classList.add('done');
+    if (h.state === 'missed') card.classList.add('missed');
+    const label = h.state === 'done' ? 'Fait ✓' : h.state === 'missed' ? 'Pas fait ✕' : '';
+    card.innerHTML = `<div class="name">${esc(h.name)}</div><div class="status">${label}</div>`;
+  } else {
+    if (h.count >= h.target) card.classList.add('complete');
+    let dots = '';
+    for (let i = 0; i < h.target; i++) dots += `<div class="dot ${i < h.count ? 'on' : ''}"></div>`;
+    card.innerHTML = `<div><div class="name">${esc(h.name)}</div><div class="dots">${dots}</div></div>
+                      <div class="status">${h.count} / ${h.target}</div>`;
+  }
+
+  attachGestures(wrap, card, h);
+  return wrap;
+}
+
+const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&','<':'<','>':'>','"':'"',"'":'''}[c]));
+
+/* ---------- Gestes : glisser + appui long ---------- */
+function attachGestures(wrap, card, h) {
+  const bgL = wrap.querySelector('.bg .l');
+  const bgR = wrap.querySelector('.bg .r');
+  const bg = wrap.querySelector('.bg');
+  let startX = 0, startY = 0, dx = 0, active = false, moved = false, pressTimer = null, locked = false;
+  const THRESHOLD = 90;
+
+  const onStart = e => {
+    const t = e.touches ? e.touches[0] : e;
+    startX = t.clientX; startY = t.clientY; dx = 0; active = true; moved = false; locked = false;
+    card.classList.add('dragging');
+    pressTimer = setTimeout(() => { if (!moved) { active = false; resetCard(); openSheet(h); } }, 550);
+  };
+  const onMove = e => {
+    if (!active) return;
+    const t = e.touches ? e.touches[0] : e;
+    dx = t.clientX - startX;
+    const dy = t.clientY - startY;
+    if (!locked && Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 8) { // scroll vertical
+      active = false; clearTimeout(pressTimer); resetCard(); return;
+    }
+    if (Math.abs(dx) > 8) { moved = true; locked = true; clearTimeout(pressTimer); }
+    if (locked) {
+      card.style.transform = `translateX(${dx}px)`;
+      if (dx > 0) { bg.style.background = `rgba(48,209,88,${Math.min(dx/THRESHOLD,1)*.9})`; bgR.style.opacity = Math.min(dx/THRESHOLD,1); bgL.style.opacity = 0; }
+      else        { bg.style.background = `rgba(255,69,58,${Math.min(-dx/THRESHOLD,1)*.9})`; bgL.style.opacity = Math.min(-dx/THRESHOLD,1); bgR.style.opacity = 0; }
+    }
+  };
+  const onEnd = () => {
+    clearTimeout(pressTimer);
+    if (!active) return;
+    active = false;
+    if (dx > THRESHOLD) { apply(h, 'right'); }
+    else if (dx < -THRESHOLD) { apply(h, 'left'); }
+    else { resetCard(); }
+  };
+  const resetCard = () => {
+    card.classList.remove('dragging');
+    card.style.transform = '';
+    bg.style.background = ''; bgL.style.opacity = 0; bgR.style.opacity = 0;
+  };
+
+  wrap.addEventListener('touchstart', onStart, { passive: true });
+  wrap.addEventListener('touchmove', onMove, { passive: true });
+  wrap.addEventListener('touchend', onEnd);
+  wrap.addEventListener('touchcancel', onEnd);
+  // Souris (pour tester sur ordinateur)
+  wrap.addEventListener('mousedown', e => {
+    onStart(e);
+    const mm = ev => onMove(ev);
+    const mu = () => { onEnd(); window.removeEventListener('mousemove', mm); window.removeEventListener('mouseup', mu); };
+    window.addEventListener('mousemove', mm); window.addEventListener('mouseup', mu);
+  });
+}
+
+function apply(h, dir) {
+  if (h.type === 'daily') {
+    h.state = dir === 'right' ? 'done' : 'missed';
+  } else {
+    if (dir === 'right') h.count = Math.min(h.count + 1, h.target);
+    else h.count = Math.max(h.count - 1, 0);    // glisser à gauche = retirer 1 (correction)
+  }
+  if (navigator.vibrate) navigator.vibrate(15);
+  save(); render();
+}
+
+/* ---------- Fenêtre d'ajout / édition ---------- */
+const overlay = document.getElementById('overlay');
+const nameInput = document.getElementById('nameInput');
+const targetInput = document.getElementById('targetInput');
+const typeDaily = document.getElementById('typeDaily');
+const typeWeekly = document.getElementById('typeWeekly');
+const targetBlock = document.getElementById('targetBlock');
+const deleteBtn = document.getElementById('deleteBtn');
+let editing = null, currentType = 'daily';
+
+function setType(t) {
+  currentType = t;
+  typeDaily.classList.toggle('active', t === 'daily');
+  typeWeekly.classList.toggle('active', t === 'weekly');
+  targetBlock.classList.toggle('hidden', t !== 'weekly');
+}
+typeDaily.onclick = () => setType('daily');
+typeWeekly.onclick = () => setType('weekly');
+
+function openSheet(h = null) {
+  editing = h;
+  document.getElementById('sheetTitle').textContent = h ? 'Modifier' : 'Nouvelle habitude';
+  nameInput.value = h ? h.name : '';
+  targetInput.value = h && h.type === 'weekly' ? h.target : 3;
+  setType(h ? h.type : 'daily');
+  document.getElementById('typeBlock').classList.toggle('hidden', !!h);
+  deleteBtn.classList.toggle('hidden', !h);
+  overlay.classList.add('open');
+  if (!h) setTimeout(() => nameInput.focus(), 100);
+}
+const closeSheet = () => overlay.classList.remove('open');
+
+document.getElementById('addBtn').onclick = () => openSheet();
+document.getElementById('cancelBtn').onclick = closeSheet;
+overlay.addEventListener('click', e => { if (e.target === overlay) closeSheet(); });
+
+document.getElementById('saveBtn').onclick = () => {
+  const name = nameInput.value.trim();
+  if (!name) { nameInput.focus(); return; }
+  const target = Math.min(Math.max(parseInt(targetInput.value) || 1, 1), 7);
+  if (editing) {
+    editing.name = name;
+    if (editing.type === 'weekly') { editing.target = target; editing.count = Math.min(editing.count, target); }
+  } else if (currentType === 'daily') {
+    habits.push({ id: uid(), type: 'daily', name, state: null, day: dayKey() });
+  } else {
+    habits.push({ id: uid(), type: 'weekly', name, target, count: 0, week: weekKey() });
+  }
+  save(); closeSheet(); render();
+};
+
+deleteBtn.onclick = () => {
+  if (editing && confirm(`Supprimer « ${editing.name} » ?`)) {
+    habits = habits.filter(x => x.id !== editing.id);
+    save(); closeSheet(); render();
+  }
+};
+
+/* Rafraîchir quand on revient sur l'app (ex : le lendemain) */
+document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+
+render();
+
+/* Service worker (fonctionnement hors-ligne) */
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
