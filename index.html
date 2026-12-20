@@ -11,106 +11,132 @@
 <link rel="apple-touch-icon" href="icon.png">
 <title>Journal</title>
 <style>
-  :root {
-    --bg: #0f0f12;
-    --card: #1c1c22;
-    --text: #f2f2f5;
-    --muted: #8e8e99;
-    --green: #30d158;
-    --red: #ff453a;
-    --accent: #0a84ff;
-  }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; background: var(--bg); color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif; }
-  body { padding: env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 100px); min-height: 100vh; }
+  :root { --bg:#0f0f12; --card:#1c1c22; --text:#f2f2f5; --muted:#8e8e99; --green:#30d158; --red:#ff453a; --orange:#ff9f0a; --accent:#0a84ff; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif; }
+  body { padding:env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 150px); min-height:100vh; }
+  header { display:flex; justify-content:space-between; align-items:flex-end; padding:28px 4px 8px; }
+  h1 { font-size:40px; font-weight:800; margin:0; letter-spacing:-1px; }
+  .date { color:var(--muted); font-size:14px; text-transform:capitalize; padding-bottom:8px; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:1.2px; color:var(--muted); margin:28px 4px 10px; font-weight:600; }
+  .empty { color:var(--muted); font-size:14px; padding:6px 4px; }
+  .hidden { display:none !important; }
 
-  header { display: flex; justify-content: space-between; align-items: flex-end; padding: 28px 4px 8px; }
-  h1 { font-size: 40px; font-weight: 800; margin: 0; letter-spacing: -1px; }
-  .date { color: var(--muted); font-size: 14px; text-transform: capitalize; padding-bottom: 8px; }
+  .swipe { position:relative; margin-bottom:10px; border-radius:22px; overflow:hidden; touch-action:pan-y; user-select:none; -webkit-user-select:none; }
+  .swipe .bg { position:absolute; inset:0; display:flex; align-items:center; justify-content:space-between; padding:0 24px; font-size:26px; font-weight:700; }
+  .bg .l,.bg .r { color:#fff; opacity:0; }
+  .card { position:relative; background:var(--card); border-radius:22px; padding:20px 22px; display:flex; align-items:center; justify-content:space-between; min-height:72px; transition:transform .25s ease, background .25s ease; will-change:transform; }
+  .card.dragging { transition:none; }
+  .name { font-size:18px; font-weight:600; }
+  .status { font-size:15px; font-weight:600; color:var(--muted); white-space:nowrap; margin-left:10px; }
+  .card.done,.card.complete { background:rgba(48,209,88,.18); }
+  .card.done .status,.card.complete .status { color:var(--green); }
+  .card.missed { background:rgba(255,69,58,.15); }
+  .card.missed .status { color:var(--red); }
+  .dots { display:flex; gap:6px; margin-top:8px; }
+  .dot { width:22px; height:6px; border-radius:3px; background:#33333c; }
+  .dot.on { background:var(--green); }
 
-  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted);
-    margin: 28px 4px 10px; font-weight: 600; }
+  /* Navigation basse */
+  nav { position:fixed; left:0; right:0; bottom:0; display:flex; justify-content:center; gap:10px; padding:12px 16px calc(env(safe-area-inset-bottom) + 12px); background:linear-gradient(to top, var(--bg) 70%, transparent); z-index:5; }
+  nav button { flex:1; max-width:170px; padding:14px; border:none; border-radius:16px; background:var(--card); color:var(--muted); font-size:15px; font-weight:600; }
+  nav button.active { background:var(--accent); color:#fff; }
 
-  .empty { color: var(--muted); font-size: 14px; padding: 6px 4px; }
+  .fab { position:fixed; right:20px; bottom:calc(env(safe-area-inset-bottom) + 84px); width:62px; height:62px; border-radius:50%; border:none; background:var(--accent); color:#fff; font-size:34px; line-height:1; box-shadow:0 8px 24px rgba(10,132,255,.4); z-index:6; cursor:pointer; }
 
-  /* Bulle + zone de swipe */
-  .swipe { position: relative; margin-bottom: 10px; border-radius: 22px; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
-  .swipe .bg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between;
-    padding: 0 24px; font-size: 26px; font-weight: 700; }
-  .bg .l { color: #fff; opacity: 0; }
-  .bg .r { color: #fff; opacity: 0; }
-  .card { position: relative; background: var(--card); border-radius: 22px; padding: 20px 22px;
-    display: flex; align-items: center; justify-content: space-between; min-height: 72px;
-    transition: transform .25s ease, background .25s ease; will-change: transform; }
-  .card.dragging { transition: none; }
-  .name { font-size: 18px; font-weight: 600; }
-  .status { font-size: 15px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+  /* Historique */
+  .stats { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:18px; }
+  .stat { background:var(--card); border-radius:18px; padding:14px 10px; text-align:center; }
+  .stat b { display:block; font-size:26px; font-weight:800; }
+  .stat span { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.6px; }
+  .calhead { display:flex; align-items:center; justify-content:space-between; margin:6px 4px 10px; }
+  .calhead button { background:var(--card); border:none; color:var(--text); width:42px; height:42px; border-radius:12px; font-size:18px; }
+  .calhead div { font-size:18px; font-weight:700; text-transform:capitalize; }
+  .grid { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
+  .dow { text-align:center; font-size:11px; color:var(--muted); padding:4px 0; }
+  .day { aspect-ratio:1; border-radius:12px; background:var(--card); display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:600; color:var(--muted); border:2px solid transparent; }
+  .day.full { background:rgba(48,209,88,.3); color:#fff; }
+  .day.part { background:rgba(255,159,10,.3); color:#fff; }
+  .day.none { background:rgba(255,69,58,.22); color:#fff; }
+  .day.today { border-color:var(--accent); }
+  .day.sel { border-color:#fff; }
+  .detail { background:var(--card); border-radius:18px; padding:16px; margin-top:14px; font-size:15px; }
+  .detail h4 { margin:0 0 10px; font-size:16px; text-transform:capitalize; }
+  .detail div.row { display:flex; justify-content:space-between; padding:5px 0; color:var(--muted); }
+  .detail div.row b { color:var(--text); font-weight:600; }
 
-  .card.done { background: rgba(48,209,88,.18); }
-  .card.done .status { color: var(--green); }
-  .card.missed { background: rgba(255,69,58,.15); }
-  .card.missed .status { color: var(--red); }
-  .card.complete { background: rgba(48,209,88,.18); }
-  .card.complete .status { color: var(--green); }
-
-  /* Barre de progression des objectifs hebdo */
-  .dots { display: flex; gap: 6px; margin-top: 8px; }
-  .dot { width: 22px; height: 6px; border-radius: 3px; background: #33333c; }
-  .dot.on { background: var(--green); }
-
-  /* Bouton + */
-  .fab { position: fixed; right: 20px; bottom: calc(env(safe-area-inset-bottom) + 24px);
-    width: 62px; height: 62px; border-radius: 50%; border: none; background: var(--accent); color: #fff;
-    font-size: 34px; line-height: 1; box-shadow: 0 8px 24px rgba(10,132,255,.4); }
-
-  /* Fenêtre d'ajout/édition */
-  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; align-items: flex-end; z-index: 10; }
-  .overlay.open { display: flex; }
-  .sheet { background: #17171c; width: 100%; border-radius: 26px 26px 0 0; padding: 24px 20px calc(env(safe-area-inset-bottom) + 24px); }
-  .sheet h3 { margin: 0 0 18px; font-size: 22px; }
-  label { display: block; font-size: 13px; color: var(--muted); margin: 14px 0 6px; }
-  input[type=text], input[type=number] { width: 100%; padding: 14px; border-radius: 14px; border: none;
-    background: var(--card); color: var(--text); font-size: 17px; }
-  .seg { display: flex; background: var(--card); border-radius: 14px; padding: 4px; }
-  .seg button { flex: 1; padding: 12px; border: none; background: transparent; color: var(--muted);
-    font-size: 15px; font-weight: 600; border-radius: 11px; }
-  .seg button.active { background: var(--accent); color: #fff; }
-  .actions { display: flex; gap: 10px; margin-top: 22px; }
-  .actions button { flex: 1; padding: 15px; border: none; border-radius: 14px; font-size: 16px; font-weight: 600; }
-  .btn-save { background: var(--accent); color: #fff; }
-  .btn-cancel { background: var(--card); color: var(--text); }
-  .btn-delete { background: rgba(255,69,58,.18); color: var(--red); }
-  .hidden { display: none !important; }
+  /* Fenêtre */
+  .overlay { position:fixed; inset:0; background:rgba(0,0,0,.6); display:none; align-items:flex-end; z-index:20; }
+  .overlay.open { display:flex; }
+  .sheet { background:#17171c; width:100%; border-radius:26px 26px 0 0; padding:24px 20px calc(env(safe-area-inset-bottom) + 24px); max-height:90vh; overflow:auto; }
+  .sheet h3 { margin:0 0 18px; font-size:22px; }
+  label { display:block; font-size:13px; color:var(--muted); margin:14px 0 6px; }
+  input[type=text],input[type=number] { width:100%; padding:14px; border-radius:14px; border:none; background:var(--card); color:var(--text); font-size:17px; }
+  .seg { display:flex; background:var(--card); border-radius:14px; padding:4px; }
+  .seg button { flex:1; padding:12px 4px; border:none; background:transparent; color:var(--muted); font-size:14px; font-weight:600; border-radius:11px; }
+  .seg button.active { background:var(--accent); color:#fff; }
+  .actions { display:flex; gap:10px; margin-top:22px; }
+  .actions button { flex:1; padding:15px; border:none; border-radius:14px; font-size:16px; font-weight:600; }
+  .btn-save { background:var(--accent); color:#fff; }
+  .btn-cancel { background:var(--card); color:var(--text); }
+  .btn-delete { background:rgba(255,69,58,.18); color:var(--red); }
 </style>
 </head>
 <body>
 
 <header>
-  <h1>Journal</h1>
+  <h1 id="title">Journal</h1>
   <div class="date" id="today"></div>
 </header>
 
-<h2>Aujourd'hui</h2>
-<div id="daily"></div>
+<!-- Vue Aujourd'hui -->
+<section id="viewToday">
+  <h2>Aujourd'hui</h2>
+  <div id="daily"></div>
+  <h2>Valeurs du jour</h2>
+  <div id="values"></div>
+  <h2>Cette semaine</h2>
+  <div id="weekly"></div>
+</section>
 
-<h2>Cette semaine</h2>
-<div id="weekly"></div>
+<!-- Vue Historique -->
+<section id="viewHistory" class="hidden">
+  <div class="stats">
+    <div class="stat"><b id="stStreak">0</b><span>Série</span></div>
+    <div class="stat"><b id="stBest">0</b><span>Record</span></div>
+    <div class="stat"><b id="stRate">0%</b><span>30 jours</span></div>
+  </div>
+  <div class="calhead">
+    <button type="button" id="prevM">‹</button>
+    <div id="monthLabel"></div>
+    <button type="button" id="nextM">›</button>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="detail hidden" id="detail"></div>
+</section>
 
-<button class="fab" id="addBtn" aria-label="Ajouter">+</button>
+<button type="button" class="fab" id="addBtn" aria-label="Ajouter">+</button>
+
+<nav>
+  <button type="button" id="tabToday" class="active">Aujourd'hui</button>
+  <button type="button" id="tabHistory">Historique</button>
+</nav>
 
 <div class="overlay" id="overlay">
   <div class="sheet">
     <h3 id="sheetTitle">Nouvelle habitude</h3>
 
-    <label>Nom</label>
-    <input type="text" id="nameInput" placeholder="Ex : Méditation" maxlength="40">
+    <div id="nameBlock">
+      <label>Nom</label>
+      <input type="text" id="nameInput" placeholder="Ex : Méditation" maxlength="40">
+    </div>
 
     <div id="typeBlock">
       <label>Type</label>
       <div class="seg">
         <button type="button" id="typeDaily" class="active">Quotidienne</button>
-        <button type="button" id="typeWeekly">Objectif hebdo</button>
+        <button type="button" id="typeValue">Valeur</button>
+        <button type="button" id="typeWeekly">Hebdo</button>
       </div>
     </div>
 
@@ -119,69 +145,152 @@
       <input type="number" id="targetInput" value="3" min="1" max="7" inputmode="numeric">
     </div>
 
+    <div id="maxBlock" class="hidden">
+      <label>Sur combien ? (ex : 10 pour une note /10, laisser vide si aucun)</label>
+      <input type="number" id="maxInput" inputmode="numeric" placeholder="Ex : 100">
+    </div>
+
+    <div id="valueBlock" class="hidden">
+      <label id="valueLabel">Valeur du jour</label>
+      <input type="number" id="valueInput" inputmode="decimal" placeholder="Ex : 82">
+    </div>
+
     <div class="actions">
-      <button class="btn-cancel" id="cancelBtn">Annuler</button>
-      <button class="btn-delete hidden" id="deleteBtn">Supprimer</button>
-      <button class="btn-save" id="saveBtn">Enregistrer</button>
+      <button type="button" class="btn-cancel" id="cancelBtn">Annuler</button>
+      <button type="button" class="btn-delete hidden" id="deleteBtn">Supprimer</button>
+      <button type="button" class="btn-save" id="saveBtn">Enregistrer</button>
     </div>
   </div>
 </div>
 
 <script>
-/* ---------- Utilitaires de dates ---------- */
-const pad = n => String(n).padStart(2, '0');
+/* ---------- Dates ---------- */
+const pad = n => String(n).padStart(2,'0');
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
-function weekKey(d = new Date()) {           // clé = date du lundi de la semaine
+function weekKey(d = new Date()) {
   const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  const diff = (x.getDay() + 6) % 7;         // lundi = 0
-  x.setDate(x.getDate() - diff);
+  x.setDate(x.getDate() - ((x.getDay() + 6) % 7));   // lundi
   return dayKey(x);
 }
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&','<':'<','>':'>','"':'"',"'":'''}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
 
 /* ---------- Données ---------- */
-const STORAGE = 'journal.habits.v1';
-let habits = JSON.parse(localStorage.getItem(STORAGE) || '[]');
-const save = () => localStorage.setItem(STORAGE, JSON.stringify(habits));
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const STORE = 'journal.v2';
+let db = JSON.parse(localStorage.getItem(STORE) || 'null');
 
-/* Remise à zéro automatique selon le jour / la semaine */
-function refreshPeriods() {
-  const dk = dayKey(), wk = weekKey();
-  habits.forEach(h => {
-    if (h.type === 'daily' && h.day !== dk) { h.day = dk; h.state = null; }
-    if (h.type === 'weekly' && h.week !== wk) { h.week = wk; h.count = 0; }
+if (!db) {
+  const d = n => ({ id: uid(), type:'daily', name:n, state:null, day:dayKey() });
+  const v = (n, max) => ({ id: uid(), type:'value', name:n, max: max || null, val:null, day:dayKey() });
+  db = {
+    habits: [
+      d('Verre d\u2019eau au réveil'), d('Étirements'), d('Flash card'), d('3 œufs/jour'),
+      d('Boisson du seigneur'), d('Lecture'), d('Apnée'), d('Constitution'),
+      v('Note de la journée', 10), v('Score de sommeil', 100), v('Pas'), v('Sport')
+    ],
+    history: {}   // history['2026-12-20'] = { habitId: {name, type, state|val, max} }
+  };
+  localStorage.setItem(STORE, JSON.stringify(db));
+}
+const persist = () => localStorage.setItem(STORE, JSON.stringify(db));
+
+/* Archive l'état d'un jour dans l'historique */
+function archiveDay(dk) {
+  const rec = db.history[dk] || {};
+  db.habits.forEach(h => {
+    if (h.day !== dk) return;
+    if (h.type === 'daily') rec[h.id] = { n:h.name, t:'daily', s:h.state };
+    if (h.type === 'value') rec[h.id] = { n:h.name, t:'value', v:h.val, m:h.max };
   });
-  save();
+  db.history[dk] = rec;
 }
 
-/* ---------- Affichage ---------- */
-const dailyEl = document.getElementById('daily');
-const weeklyEl = document.getElementById('weekly');
+/* Remise à zéro automatique : jour et lundi */
+function refreshPeriods() {
+  const dk = dayKey(), wk = weekKey();
+  db.habits.forEach(h => {
+    if ((h.type === 'daily' || h.type === 'value') && h.day !== dk) {
+      archiveDay(h.day);
+      h.day = dk;
+      if (h.type === 'daily') h.state = null; else h.val = null;
+    }
+    if (h.type === 'weekly' && h.week !== wk) {
+      db.history['W' + h.week] = db.history['W' + h.week] || {};
+      db.history['W' + h.week][h.id] = { n:h.name, t:'weekly', c:h.count, g:h.target };
+      h.week = wk; h.count = 0;
+    }
+  });
+  archiveDay(dk);
+  persist();
+}
 
+/* ---------- Statistiques ---------- */
+/* Un jour est « complet » si toutes les habitudes à cocher sont faites */
+function dayInfo(dk) {
+  const rec = db.history[dk];
+  if (!rec) return null;
+  const list = Object.values(rec).filter(x => x.t === 'daily');
+  if (!list.length) return null;
+  const done = list.filter(x => x.s === 'done').length;
+  return { done, total: list.length, full: done === list.length, rec };
+}
+function computeStreaks() {
+  const today = new Date();
+  // série en cours : on compte à partir d'aujourd'hui (ou hier si aujourd'hui n'est pas fini)
+  let streak = 0, cur = new Date(today);
+  const t = dayInfo(dayKey(cur));
+  if (!(t && t.full)) cur.setDate(cur.getDate() - 1);
+  while (true) {
+    const i = dayInfo(dayKey(cur));
+    if (i && i.full) { streak++; cur.setDate(cur.getDate() - 1); } else break;
+  }
+  // meilleure série
+  const keys = Object.keys(db.history).filter(k => k[0] !== 'W').sort();
+  let best = 0, run = 0, prev = null;
+  keys.forEach(k => {
+    const i = dayInfo(k);
+    const date = new Date(k + 'T00:00:00');
+    if (i && i.full) {
+      if (prev && (date - prev) === 86400000) run++; else run = 1;
+      prev = date; best = Math.max(best, run);
+    } else { run = 0; prev = null; }
+  });
+  // taux sur 30 jours
+  let ok = 0, tot = 0;
+  for (let n = 0; n < 30; n++) {
+    const d = new Date(); d.setDate(d.getDate() - n);
+    const i = dayInfo(dayKey(d));
+    if (i) { tot += i.total; ok += i.done; }
+  }
+  return { streak, best: Math.max(best, streak), rate: tot ? Math.round(ok / tot * 100) : 0 };
+}
+
+/* ---------- Affichage « Aujourd'hui » ---------- */
+const dailyEl = document.getElementById('daily');
+const valuesEl = document.getElementById('values');
+const weeklyEl = document.getElementById('weekly');
 document.getElementById('today').textContent =
-  new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  new Date().toLocaleDateString('fr-FR', { weekday:'long', day:'numeric', month:'long' });
 
 function render() {
   refreshPeriods();
-  dailyEl.innerHTML = '';
-  weeklyEl.innerHTML = '';
-
-  const dailies = habits.filter(h => h.type === 'daily');
-  const weeklies = habits.filter(h => h.type === 'weekly');
-
-  if (!dailies.length) dailyEl.innerHTML = '<div class="empty">Aucune habitude. Appuie sur + pour en ajouter.</div>';
-  if (!weeklies.length) weeklyEl.innerHTML = '<div class="empty">Aucun objectif hebdomadaire.</div>';
-
-  dailies.forEach(h => dailyEl.appendChild(buildCard(h)));
-  weeklies.forEach(h => weeklyEl.appendChild(buildCard(h)));
+  dailyEl.innerHTML = ''; valuesEl.innerHTML = ''; weeklyEl.innerHTML = '';
+  const D = db.habits.filter(h => h.type === 'daily');
+  const V = db.habits.filter(h => h.type === 'value');
+  const W = db.habits.filter(h => h.type === 'weekly');
+  if (!D.length) dailyEl.innerHTML = '<div class="empty">Aucune habitude. Appuie sur + pour en ajouter.</div>';
+  if (!V.length) valuesEl.innerHTML = '<div class="empty">Aucune valeur à suivre.</div>';
+  if (!W.length) weeklyEl.innerHTML = '<div class="empty">Aucun objectif hebdomadaire.</div>';
+  D.forEach(h => dailyEl.appendChild(buildCard(h)));
+  V.forEach(h => valuesEl.appendChild(buildCard(h)));
+  W.forEach(h => weeklyEl.appendChild(buildCard(h)));
+  if (!document.getElementById('viewHistory').classList.contains('hidden')) renderHistory();
 }
 
 function buildCard(h) {
   const wrap = document.createElement('div');
   wrap.className = 'swipe';
-  wrap.innerHTML = `
-    <div class="bg"><span class="l">✕</span><span class="r">✓</span></div>
-    <div class="card"></div>`;
+  wrap.innerHTML = `<div class="bg"><span class="l">✕</span><span class="r">✓</span></div><div class="card"></div>`;
   const card = wrap.querySelector('.card');
 
   if (h.type === 'daily') {
@@ -189,68 +298,67 @@ function buildCard(h) {
     if (h.state === 'missed') card.classList.add('missed');
     const label = h.state === 'done' ? 'Fait ✓' : h.state === 'missed' ? 'Pas fait ✕' : '';
     card.innerHTML = `<div class="name">${esc(h.name)}</div><div class="status">${label}</div>`;
+  } else if (h.type === 'value') {
+    if (h.val !== null) card.classList.add('done');
+    const txt = h.val === null ? 'Saisir' : (h.max ? `${h.val} / ${h.max}` : `${h.val}`);
+    card.innerHTML = `<div class="name">${esc(h.name)}</div><div class="status">${txt}</div>`;
   } else {
     if (h.count >= h.target) card.classList.add('complete');
     let dots = '';
     for (let i = 0; i < h.target; i++) dots += `<div class="dot ${i < h.count ? 'on' : ''}"></div>`;
-    card.innerHTML = `<div><div class="name">${esc(h.name)}</div><div class="dots">${dots}</div></div>
-                      <div class="status">${h.count} / ${h.target}</div>`;
+    card.innerHTML = `<div><div class="name">${esc(h.name)}</div><div class="dots">${dots}</div></div><div class="status">${h.count} / ${h.target}</div>`;
   }
-
   attachGestures(wrap, card, h);
   return wrap;
 }
 
-const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&','<':'<','>':'>','"':'"',"'":'''}[c]));
-
-/* ---------- Gestes : glisser + appui long ---------- */
+/* ---------- Gestes : glisser, toucher, appui long ---------- */
 function attachGestures(wrap, card, h) {
-  const bgL = wrap.querySelector('.bg .l');
-  const bgR = wrap.querySelector('.bg .r');
-  const bg = wrap.querySelector('.bg');
-  let startX = 0, startY = 0, dx = 0, active = false, moved = false, pressTimer = null, locked = false;
+  const bgL = wrap.querySelector('.bg .l'), bgR = wrap.querySelector('.bg .r'), bg = wrap.querySelector('.bg');
+  let startX = 0, startY = 0, dx = 0, active = false, moved = false, pressTimer = null, locked = false, longDone = false;
   const THRESHOLD = 90;
 
+  const resetCard = () => {
+    card.classList.remove('dragging'); card.style.transform = '';
+    bg.style.background = ''; bgL.style.opacity = 0; bgR.style.opacity = 0;
+  };
   const onStart = e => {
     const t = e.touches ? e.touches[0] : e;
-    startX = t.clientX; startY = t.clientY; dx = 0; active = true; moved = false; locked = false;
+    startX = t.clientX; startY = t.clientY; dx = 0; active = true; moved = false; locked = false; longDone = false;
     card.classList.add('dragging');
-    pressTimer = setTimeout(() => { if (!moved) { active = false; resetCard(); openSheet(h); } }, 550);
+    pressTimer = setTimeout(() => { if (!moved && active) { longDone = true; active = false; resetCard(); openSheet(h); } }, 550);
   };
   const onMove = e => {
     if (!active) return;
     const t = e.touches ? e.touches[0] : e;
     dx = t.clientX - startX;
     const dy = t.clientY - startY;
-    if (!locked && Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 8) { // scroll vertical
-      active = false; clearTimeout(pressTimer); resetCard(); return;
-    }
+    if (!locked && Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 8) { active = false; clearTimeout(pressTimer); resetCard(); return; }
     if (Math.abs(dx) > 8) { moved = true; locked = true; clearTimeout(pressTimer); }
     if (locked) {
       card.style.transform = `translateX(${dx}px)`;
-      if (dx > 0) { bg.style.background = `rgba(48,209,88,${Math.min(dx/THRESHOLD,1)*.9})`; bgR.style.opacity = Math.min(dx/THRESHOLD,1); bgL.style.opacity = 0; }
-      else        { bg.style.background = `rgba(255,69,58,${Math.min(-dx/THRESHOLD,1)*.9})`; bgL.style.opacity = Math.min(-dx/THRESHOLD,1); bgR.style.opacity = 0; }
+      const p = Math.min(Math.abs(dx) / THRESHOLD, 1);
+      if (dx > 0) { bg.style.background = `rgba(48,209,88,${p*.9})`; bgR.style.opacity = p; bgL.style.opacity = 0; }
+      else        { bg.style.background = `rgba(255,69,58,${p*.9})`; bgL.style.opacity = p; bgR.style.opacity = 0; }
     }
   };
   const onEnd = () => {
     clearTimeout(pressTimer);
+    if (longDone) return;
     if (!active) return;
     active = false;
-    if (dx > THRESHOLD) { apply(h, 'right'); }
-    else if (dx < -THRESHOLD) { apply(h, 'left'); }
-    else { resetCard(); }
+    if (dx > THRESHOLD) apply(h, 'right');
+    else if (dx < -THRESHOLD) apply(h, 'left');
+    else {
+      resetCard();
+      // simple toucher sur une habitude « valeur » : ouvrir la saisie
+      if (!moved && h.type === 'value') openSheet(h, true);
+    }
   };
-  const resetCard = () => {
-    card.classList.remove('dragging');
-    card.style.transform = '';
-    bg.style.background = ''; bgL.style.opacity = 0; bgR.style.opacity = 0;
-  };
-
-  wrap.addEventListener('touchstart', onStart, { passive: true });
-  wrap.addEventListener('touchmove', onMove, { passive: true });
+  wrap.addEventListener('touchstart', onStart, { passive:true });
+  wrap.addEventListener('touchmove', onMove, { passive:true });
   wrap.addEventListener('touchend', onEnd);
-  wrap.addEventListener('touchcancel', onEnd);
-  // Souris (pour tester sur ordinateur)
+  wrap.addEventListener('touchcancel', () => { clearTimeout(pressTimer); active = false; resetCard(); });
   wrap.addEventListener('mousedown', e => {
     onStart(e);
     const mm = ev => onMove(ev);
@@ -260,81 +368,193 @@ function attachGestures(wrap, card, h) {
 }
 
 function apply(h, dir) {
-  if (h.type === 'daily') {
-    h.state = dir === 'right' ? 'done' : 'missed';
-  } else {
+  if (h.type === 'daily') h.state = dir === 'right' ? 'done' : 'missed';
+  else if (h.type === 'weekly') {
     if (dir === 'right') h.count = Math.min(h.count + 1, h.target);
-    else h.count = Math.max(h.count - 1, 0);    // glisser à gauche = retirer 1 (correction)
+    else h.count = Math.max(h.count - 1, 0);
+  } else if (h.type === 'value') {
+    if (dir === 'left') h.val = null;          // glisser à gauche = effacer la valeur
+    else { openSheet(h, true); return; }       // glisser à droite = saisir
   }
   if (navigator.vibrate) navigator.vibrate(15);
-  save(); render();
+  persist(); render();
 }
 
-/* ---------- Fenêtre d'ajout / édition ---------- */
-const overlay = document.getElementById('overlay');
-const nameInput = document.getElementById('nameInput');
-const targetInput = document.getElementById('targetInput');
-const typeDaily = document.getElementById('typeDaily');
-const typeWeekly = document.getElementById('typeWeekly');
-const targetBlock = document.getElementById('targetBlock');
-const deleteBtn = document.getElementById('deleteBtn');
-let editing = null, currentType = 'daily';
+/* ---------- Fenêtre d'ajout / édition / saisie ---------- */
+const $ = id => document.getElementById(id);
+const overlay = $('overlay'), nameInput = $('nameInput'), targetInput = $('targetInput'),
+      maxInput = $('maxInput'), valueInput = $('valueInput');
+let editing = null, currentType = 'daily', valueMode = false;
 
 function setType(t) {
   currentType = t;
-  typeDaily.classList.toggle('active', t === 'daily');
-  typeWeekly.classList.toggle('active', t === 'weekly');
-  targetBlock.classList.toggle('hidden', t !== 'weekly');
+  $('typeDaily').classList.toggle('active', t === 'daily');
+  $('typeValue').classList.toggle('active', t === 'value');
+  $('typeWeekly').classList.toggle('active', t === 'weekly');
+  $('targetBlock').classList.toggle('hidden', t !== 'weekly');
+  $('maxBlock').classList.toggle('hidden', t !== 'value' || valueMode);
 }
-typeDaily.onclick = () => setType('daily');
-typeWeekly.onclick = () => setType('weekly');
+$('typeDaily').onclick = () => setType('daily');
+$('typeValue').onclick = () => setType('value');
+$('typeWeekly').onclick = () => setType('weekly');
 
-function openSheet(h = null) {
-  editing = h;
-  document.getElementById('sheetTitle').textContent = h ? 'Modifier' : 'Nouvelle habitude';
+function openSheet(h = null, asValue = false) {
+  editing = h; valueMode = asValue;
+  $('sheetTitle').textContent = asValue ? h.name : (h ? 'Modifier' : 'Nouvelle habitude');
   nameInput.value = h ? h.name : '';
   targetInput.value = h && h.type === 'weekly' ? h.target : 3;
+  maxInput.value = h && h.type === 'value' && h.max ? h.max : '';
+  valueInput.value = h && h.type === 'value' && h.val !== null ? h.val : '';
   setType(h ? h.type : 'daily');
-  document.getElementById('typeBlock').classList.toggle('hidden', !!h);
-  deleteBtn.classList.toggle('hidden', !h);
+  $('nameBlock').classList.toggle('hidden', asValue);
+  $('typeBlock').classList.toggle('hidden', !!h);
+  $('valueBlock').classList.toggle('hidden', !asValue);
+  $('maxBlock').classList.toggle('hidden', asValue || !(h ? h.type === 'value' : false));
+  if (asValue) $('valueLabel').textContent = h.max ? `Valeur (sur ${h.max})` : 'Valeur du jour';
+  $('deleteBtn').classList.toggle('hidden', !h || asValue);
   overlay.classList.add('open');
-  if (!h) setTimeout(() => nameInput.focus(), 100);
+  setTimeout(() => (asValue ? valueInput : nameInput).focus(), 120);
 }
 const closeSheet = () => overlay.classList.remove('open');
 
-document.getElementById('addBtn').onclick = () => openSheet();
-document.getElementById('cancelBtn').onclick = closeSheet;
+/* Bouton + : click ET touchend pour être sûr de réagir sur iPhone */
+let lastAdd = 0;
+function onAdd(e) {
+  e.preventDefault();
+  const now = Date.now();
+  if (now - lastAdd < 400) return;
+  lastAdd = now;
+  openSheet();
+}
+$('addBtn').addEventListener('click', onAdd);
+$('addBtn').addEventListener('touchend', onAdd);
+
+$('cancelBtn').onclick = closeSheet;
 overlay.addEventListener('click', e => { if (e.target === overlay) closeSheet(); });
 
-document.getElementById('saveBtn').onclick = () => {
+$('saveBtn').onclick = () => {
+  if (valueMode && editing) {
+    const raw = valueInput.value.trim();
+    editing.val = raw === '' ? null : parseFloat(raw);
+    persist(); closeSheet(); render(); return;
+  }
   const name = nameInput.value.trim();
   if (!name) { nameInput.focus(); return; }
   const target = Math.min(Math.max(parseInt(targetInput.value) || 1, 1), 7);
+  const max = parseInt(maxInput.value) || null;
   if (editing) {
     editing.name = name;
     if (editing.type === 'weekly') { editing.target = target; editing.count = Math.min(editing.count, target); }
+    if (editing.type === 'value') editing.max = max;
   } else if (currentType === 'daily') {
-    habits.push({ id: uid(), type: 'daily', name, state: null, day: dayKey() });
+    db.habits.push({ id: uid(), type:'daily', name, state:null, day:dayKey() });
+  } else if (currentType === 'value') {
+    db.habits.push({ id: uid(), type:'value', name, max, val:null, day:dayKey() });
   } else {
-    habits.push({ id: uid(), type: 'weekly', name, target, count: 0, week: weekKey() });
+    db.habits.push({ id: uid(), type:'weekly', name, target, count:0, week:weekKey() });
   }
-  save(); closeSheet(); render();
+  persist(); closeSheet(); render();
 };
 
-deleteBtn.onclick = () => {
+$('deleteBtn').onclick = () => {
   if (editing && confirm(`Supprimer « ${editing.name} » ?`)) {
-    habits = habits.filter(x => x.id !== editing.id);
-    save(); closeSheet(); render();
+    db.habits = db.habits.filter(x => x.id !== editing.id);
+    persist(); closeSheet(); render();
   }
 };
 
-/* Rafraîchir quand on revient sur l'app (ex : le lendemain) */
+/* ---------- Historique ---------- */
+let viewMonth = new Date(); viewMonth.setDate(1);
+let selDay = null;
+
+function renderHistory() {
+  const s = computeStreaks();
+  $('stStreak').textContent = s.streak;
+  $('stBest').textContent = s.best;
+  $('stRate').textContent = s.rate + '%';
+
+  $('monthLabel').textContent = viewMonth.toLocaleDateString('fr-FR', { month:'long', year:'numeric' });
+  const grid = $('grid'); grid.innerHTML = '';
+  ['L','M','M','J','V','S','D'].forEach(x => grid.innerHTML += `<div class="dow">${x}</div>`);
+
+  const y = viewMonth.getFullYear(), m = viewMonth.getMonth();
+  const offset = (new Date(y, m, 1).getDay() + 6) % 7;
+  const nb = new Date(y, m + 1, 0).getDate();
+  for (let i = 0; i < offset; i++) grid.innerHTML += '<div></div>';
+  const tk = dayKey();
+  for (let d = 1; d <= nb; d++) {
+    const k = `${y}-${pad(m+1)}-${pad(d)}`;
+    const info = dayInfo(k);
+    let cls = 'day';
+    if (info) cls += info.full ? ' full' : info.done > 0 ? ' part' : (k < tk ? ' none' : '');
+    if (k === tk) cls += ' today';
+    if (k === selDay) cls += ' sel';
+    const el = document.createElement('div');
+    el.className = cls; el.textContent = d;
+    el.onclick = () => { selDay = k; renderHistory(); };
+    grid.appendChild(el);
+  }
+  renderDetail();
+}
+
+function renderDetail() {
+  const box = $('detail');
+  if (!selDay) { box.classList.add('hidden'); return; }
+  const rec = db.history[selDay];
+  box.classList.remove('hidden');
+  const title = new Date(selDay + 'T00:00:00').toLocaleDateString('fr-FR', { weekday:'long', day:'numeric', month:'long' });
+  if (!rec) { box.innerHTML = `<h4>${title}</h4><div class="row">Aucune donnée ce jour-là.</div>`; return; }
+  let html = `<h4>${title}</h4>`;
+  Object.values(rec).forEach(x => {
+    let val = '';
+    if (x.t === 'daily') val = x.s === 'done' ? '✓ Fait' : x.s === 'missed' ? '✕ Pas fait' : '—';
+    else val = x.v === null || x.v === undefined ? '—' : (x.m ? `${x.v} / ${x.m}` : x.v);
+    html += `<div class="row"><span>${esc(x.n)}</span><b>${val}</b></div>`;
+  });
+  // objectifs hebdo de la semaine de ce jour
+  const wk = db.history['W' + weekKey(new Date(selDay + 'T00:00:00'))];
+  if (wk) {
+    html += `<h4 style="margin-top:14px">Objectifs de la semaine</h4>`;
+    Object.values(wk).forEach(x => { html += `<div class="row"><span>${esc(x.n)}</span><b>${x.c} / ${x.g}</b></div>`; });
+  }
+  box.innerHTML = html;
+}
+
+$('prevM').onclick = () => { viewMonth.setMonth(viewMonth.getMonth() - 1); renderHistory(); };
+$('nextM').onclick = () => { viewMonth.setMonth(viewMonth.getMonth() + 1); renderHistory(); };
+
+/* ---------- Onglets ---------- */
+function showTab(t) {
+  const hist = t === 'history';
+  $('viewToday').classList.toggle('hidden', hist);
+  $('viewHistory').classList.toggle('hidden', !hist);
+  $('addBtn').classList.toggle('hidden', hist);
+  $('tabToday').classList.toggle('active', !hist);
+  $('tabHistory').classList.toggle('active', hist);
+  $('title').textContent = hist ? 'Historique' : 'Journal';
+  if (hist) renderHistory();
+  window.scrollTo(0, 0);
+}
+$('tabToday').onclick = () => showTab('today');
+$('tabHistory').onclick = () => showTab('history');
+
+/* Rafraîchir au retour sur l'app (ex : le lendemain) */
 document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+
+/* Migration : récupérer d'anciennes habitudes de la v1 si elles existent */
+try {
+  const old = JSON.parse(localStorage.getItem('journal.habits.v1') || 'null');
+  if (old && old.length && !localStorage.getItem('journal.migrated')) {
+    old.forEach(h => {
+      if (!db.habits.some(x => x.name === h.name)) db.habits.push(h);
+    });
+    localStorage.setItem('journal.migrated', '1'); persist();
+  }
+} catch (e) {}
 
 render();
 
-/* Service worker (fonctionnement hors-ligne) */
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r => r.update());
 </script>
 </body>
 </html>
