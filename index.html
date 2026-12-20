@@ -164,6 +164,9 @@
 </div>
 
 <script>
+window.onerror = function(msg, src, line, col) {
+  document.body.insertAdjacentHTML('afterbegin', '<div style="background:#c00;color:#fff;padding:12px;font-size:14px;position:relative;z-index:99999">ERREUR : ' + msg + ' (ligne ' + line + ')</div>');
+};
 /* ---------- Dates ---------- */
 const pad = n => String(n).padStart(2,'0');
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
