@@ -176,7 +176,7 @@ function weekKey(d = new Date()) {
   x.setDate(x.getDate() - ((x.getDay() + 6) % 7));   // lundi
   return dayKey(x);
 }
-const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&','<':'<','>':'>','"':'"',"'":'''}[c]));
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
 
 /* ---------- Données ---------- */
