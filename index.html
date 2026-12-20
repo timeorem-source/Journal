@@ -556,7 +556,8 @@ try {
 } catch (e) {}
 
 render();
-
+document.title = 'TEST OK';
+alert('Script chargé jusqu\'au bout');
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r => r.update());
 </script>
 </body>
