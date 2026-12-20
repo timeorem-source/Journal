@@ -164,7 +164,6 @@
 </div>
 
 <script>
-  alert('Début du script');
 window.onerror = function(msg, src, line, col) {
   document.body.insertAdjacentHTML('afterbegin', '<div style="background:#c00;color:#fff;padding:12px;font-size:14px;position:relative;z-index:99999">ERREUR : ' + msg + ' (ligne ' + line + ')</div>');
 };
@@ -557,8 +556,6 @@ try {
 } catch (e) {}
 
 render();
-document.title = 'TEST OK';
-alert('Script chargé jusqu\'au bout');
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r => r.update());
 </script>
 </body>
