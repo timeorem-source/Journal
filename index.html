@@ -466,7 +466,7 @@ function buildCard(h) {
     if (e.s === 'done') card.classList.add('done');
     if (e.s === 'missed') card.classList.add('missed');
     const label = e.s === 'done' ? 'Fait ✓' : e.s === 'missed' ? 'Pas fait ✕' : '';
-    card.innerHTML = `<div class="name"> $ {esc(nm)}</div><div class="status">${label}</div>`;
+    card.innerHTML = `<div class="name"> ${esc(nm)}</div><div class="status">${label}</div>`;
   } else if (h.type === 'value') {
     const e = getEntry(h);
     if (e.v !== null && e.v !== undefined) card.classList.add('done');
@@ -692,7 +692,7 @@ function renderHistory() {
   $('monthLabel').textContent = viewMonth.toLocaleDateString('fr-FR', { month:'long', year:'numeric' });
 
   const grid =  $ ('grid'); grid.innerHTML = '';
-  ['L','M','M','J','V','S','D'].forEach(x => grid.insertAdjacentHTML('beforeend', `<div class="dow"> $ {x}</div>`));
+  ['L','M','M','J','V','S','D'].forEach(x => grid.insertAdjacentHTML('beforeend', `<div class="dow"> ${x}</div>`));
   const y = viewMonth.getFullYear(), m = viewMonth.getMonth();
   const offset = (new Date(y, m, 1).getDay() + 6) % 7;
   const nb = new Date(y, m + 1, 0).getDate();
@@ -719,7 +719,7 @@ function renderDetail() {
   const rec = db.history[selDay];
   box.classList.remove('hidden');
   const title = fromKey(selDay).toLocaleDateString('fr-FR', { weekday:'long', day:'numeric', month:'long' });
-  if (!rec) { box.innerHTML = `<h4> $ {esc(title)}</h4><div class="row">Aucune donnée ce jour-là.</div>`; return; }
+  if (!rec) { box.innerHTML = `<h4> ${esc(title)}</h4><div class="row">Aucune donnée ce jour-là.</div>`; return; }
   let html = `<h4>${esc(title)}</h4>`;
   Object.keys(rec).filter(k => k !== '_text').forEach(k => {
     const x = rec[k];
